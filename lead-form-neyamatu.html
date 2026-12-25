@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact the agent</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#17222e;--line:#b8c2cc;--act:#1f4e79;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121920;--card:#1b252f;--ink:#e8eef4;--line:#4a5968;--act:#3b7cb8;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:440px;margin:auto;background:var(--card);padding:24px;border-top:6px solid var(--act)}
+h1{margin:0 0 8px;font:600 1.6rem Georgia,serif}
+label{display:block;margin-top:16px;font-weight:600}
+input,select,button{width:100%;margin-top:4px;padding:11px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:4px}
+button{margin-top:24px;background:var(--act);border-color:var(--act);color:#fff;font-weight:600;cursor:pointer}
+#trap{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">Contact the agent</h1>
+<form id="f">
+<label>Your name<input name="name" required autocomplete="name"></label>
+<label>Your email<input name="email" type="email" required autocomplete="email"></label>
+<label>Your phone number (with country code)<input name="phone" type="tel" required placeholder="+1 512 555 0100" autocomplete="tel"></label>
+<label>Which property or area are you interested in?<input name="area" required></label>
+<label>Are you looking to buy or sell?<select name="deal" required><option value="">Choose one</option><option>Buy</option><option>Sell</option></select></label>
+<label>How did you find us?<select name="source" required><option value="">Choose one</option><option>Instagram</option><option>Facebook</option><option>Zillow</option><option>Referral</option><option>Open House</option><option>Other</option></select></label>
+<input id="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button>Send my details</button>
+</form>
+<p id="msg" role="status"></p>
+</main>
+<script>
+// CHANGE THESE TWO LINES FOR EACH CLIENT
+const WEBHOOK = "https://hook.eu1.make.com/ek45j7agwo8b5ncrn7bmts161khnmol3";
+const BUSINESS = "";
+
+const f = document.getElementById("f"), msg = document.getElementById("msg");
+if (BUSINESS) document.getElementById("title").textContent = "Contact " + BUSINESS;
+
+f.addEventListener("submit", async e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(f));
+  if (d.website) return;
+  const text = (label, value) => ({label, value: value.trim()});
+  const choice = (label, name) => {
+    const options = [...f.elements[name].options].filter(o => o.value).map(o => ({id: o.value, text: o.value}));
+    return {label, value: [d[name]], options};
+  };
+  // Field order matters: Make reads these by position
+  const body = {createdAt: new Date().toISOString(), data: {fields: [
+    text("Your name", d.name),
+    text("Your email", d.email),
+    text("Your phone number", d.phone.replace(/[^\d+]/g, "")),
+    text("Which property or area are you interested in?", d.area),
+    choice("Are you looking to buy or sell?", "deal"),
+    choice("How did you find us?", "source")
+  ]}};
+  const button = f.querySelector("button");
+  button.disabled = true;
+  msg.textContent = "Sending…";
+  try {
+    const r = await fetch(WEBHOOK, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    if (!r.ok) throw new Error(r.status);
+    f.hidden = true;
+    msg.textContent = "Sent. You’ll hear from us soon.";
+  } catch (err) {
+    button.disabled = false;
+    msg.textContent = "Not sent. Check your connection and try again.";
+  }
+});
+</script>
+</body>
+</html>
